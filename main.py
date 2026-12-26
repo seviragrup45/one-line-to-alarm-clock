@@ -1,52 +1,68 @@
-"""Generate the competition entry for One Line You Say to Your Alarm Clock."""
+"""Writes the single-line entry for One Line You Say to Your Alarm Clock."""
 
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
 from pathlib import Path
-import sys
+from typing import Callable
 
-DEFAULT_OUTPUT = Path("/output/entry.txt")
-MIN_CHARS = 1
-MAX_CHARS = 160
 
-ENTRY_TEXT = (
-    "Quiet till 6:47; no shower saves fourteen minutes, your snooze takes nine, "
-    "so I'm at Priya's 8:15 five early in yesterday's blazer. Stop blinking."
+@dataclass(frozen=True)
+class EntrySpec:
+    text: str
+    default_dest: Path = Path("/output/entry.txt")
+    min_len: int = 1
+    max_len: int = 160
+
+
+SUBMISSION = EntrySpec(
+    text=(
+        "Hold the beep till 6:38; wet hair pays your nine minutes, dry saltines "
+        "replace toast, and Dan gets the stalled-bus text at 8:04. Stay dim."
+    )
 )
 
 
-def validate_entry(text: str) -> str:
-    """Validate that the entry is a single non-blank UTF-8 line of 1-160 chars."""
-    if not isinstance(text, str):
-        raise ValueError("Entry must be a string.")
-    if "\n" in text or "\r" in text:
-        raise ValueError("Entry must be a single line with no newline characters.")
-    if not text.strip():
-        raise ValueError("Entry must not be empty or whitespace only.")
-    length = len(text)
-    if not (MIN_CHARS <= length <= MAX_CHARS):
-        raise ValueError(
-            f"Entry length must be between {MIN_CHARS} and {MAX_CHARS} characters (got {length})."
-        )
-    text.encode("utf-8")
-    return text
+def _check_rules(spec: EntrySpec) -> str:
+    value = spec.text
+    rules: tuple[tuple[Callable[[str], bool], str], ...] = (
+        (lambda s: bool(s.strip()), "Entry cannot be empty or whitespace only."),
+        (lambda s: "\n" not in s and "\r" not in s, "Entry must be a single line."),
+        (
+            lambda s: spec.min_len <= len(s) <= spec.max_len,
+            f"Entry must be {spec.min_len}-{spec.max_len} characters (got {len(value)}).",
+        ),
+    )
+    for predicate, message in rules:
+        if not predicate(value):
+            raise ValueError(message)
+    value.encode("utf-8", errors="strict")
+    return value
 
 
-def resolve_output_path(argv: list[str]) -> Path:
-    """Return the destination path from argv or fall back to the default."""
-    if len(argv) > 2:
-        raise SystemExit(f"Usage: {argv[0]} [output_path]")
-    if len(argv) == 2:
-        return Path(argv[1])
-    return DEFAULT_OUTPUT
+def _parse_dest(default_dest: Path, argv: list[str] | None = None) -> Path:
+    parser = argparse.ArgumentParser(
+        description="Write the competition entry to a UTF-8 text file."
+    )
+    parser.add_argument(
+        "output",
+        nargs="?",
+        type=Path,
+        default=default_dest,
+        help=f"Destination file path (default: {default_dest}).",
+    )
+    return parser.parse_args(argv).output
 
 
-def main(argv: list[str] | None = None) -> int:
-    args = sys.argv if argv is None else argv
-    output_path = resolve_output_path(args)
-    entry = validate_entry(ENTRY_TEXT)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(entry, encoding="utf-8")
-    return 0
+def emit_entry(spec: EntrySpec = SUBMISSION, argv: list[str] | None = None) -> Path:
+    payload = _check_rules(spec)
+    destination = _parse_dest(spec.default_dest, argv)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with destination.open("w", encoding="utf-8", newline="") as handle:
+        handle.write(payload)
+    return destination
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    emit_entry()
