@@ -4,11 +4,11 @@
 
 # One Line to Alarm Clock
 
-Entry for the **One Line You Say to Your Alarm Clock** competition on make.fun.
+Competition entry for **One Line You Say to Your Alarm Clock** on make.fun.
 
 ## Entry
 
-Quiet till 6:47; no shower saves fourteen minutes, your snooze takes nine, so I'm at Priya's 8:15 five early in yesterday's blazer. Stop blinking.
+Hold the beep till 6:38; wet hair pays your nine minutes, dry saltines replace toast, and Dan gets the stalled-bus text at 8:04. Stay dim.
 
 ## How to run
 
@@ -16,7 +16,7 @@ Quiet till 6:47; no shower saves fourteen minutes, your snooze takes nine, so I'
 python3 main.py
 ```
 
-By default this writes the validated UTF-8 entry to `/output/entry.txt`. Pass a path argument to write elsewhere for local testing:
+Writes the validated UTF-8 single-line entry to `/output/entry.txt` (creating parent directories if needed). Pass an optional path for local testing:
 
 ```bash
 python3 main.py ./entry.txt
